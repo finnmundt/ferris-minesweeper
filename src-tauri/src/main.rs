@@ -45,7 +45,6 @@ fn new_game(level: Level, session: State<Mutex<Session>>) -> Reply {
 #[tauri::command]
 fn dig(cell: usize, session: State<Mutex<Session>>) -> Reply {
     let mut session = session.lock().unwrap();
-    let was_won = session.game.view().status == Status::Won;
     session.game.dig(cell);
     let View {
         level,
@@ -53,7 +52,7 @@ fn dig(cell: usize, session: State<Mutex<Session>>) -> Reply {
         seconds,
         ..
     } = session.game.view();
-    let record = !was_won && status == Status::Won && session.best.submit(level, seconds);
+    let record = status == Status::Won && session.best.submit(level, seconds);
     Reply {
         record,
         ..session.reply()

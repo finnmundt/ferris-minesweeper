@@ -12,6 +12,8 @@ let playing = 0
 export async function play(name: keyof typeof SOUNDS) {
   try {
     audio ??= new AudioContext()
+    // Counted before the wait, so a sound that ends meanwhile doesn't pause this one.
+    playing++
     await audio.resume()
     const volume = new GainNode(audio, { gain: 0.05 })
     const tone = new OscillatorNode(audio, { type: 'square' })
@@ -23,7 +25,6 @@ export async function play(name: keyof typeof SOUNDS) {
     tone.connect(volume).connect(audio.destination)
     // A running audio context keeps the sound hardware awake, so pause it when idle.
     tone.onended = () => --playing || audio?.suspend()
-    playing++
     tone.start()
     tone.stop(time)
   } catch {

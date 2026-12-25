@@ -59,6 +59,8 @@ jobs:
           PLATFORM: ${{ matrix.platform }}
         run: |
           version=$(sed -n 's/^version = "\(.*\)"/\1/p' src-tauri/Cargo.toml)
+          # Stop if the release tag and the version in Cargo.toml differ.
+          [[ $GITHUB_EVENT_NAME != release || $GITHUB_REF_NAME == "v$version" ]]
           mkdir out
           shopt -s nullglob
           for f in src-tauri/target/{,universal-apple-darwin/}release/bundle/{dmg,nsis,deb,rpm}/*.{dmg,exe,deb,rpm}; do

@@ -6,7 +6,7 @@ Classic Minesweeper as a tiny desktop app, watched over by a pixel Ferris, the R
 [![Release](https://img.shields.io/github/v/release/finnmundt/ferris-minesweeper)](https://github.com/finnmundt/ferris-minesweeper/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-f7642a)](LICENSE)
 
-<img src="docs/playing.png" width="312" alt="A running Beginner game with four flags and a calm Ferris above the board"> <img src="docs/won.png" width="312" alt="A won game with a new record, Ferris wears sunglasses">
+<img src="docs/playing.png" width="276" alt="A running Beginner game with four flags and a calm Ferris above the board"> <img src="docs/won.png" width="276" alt="A won game with a new record, Ferris wears sunglasses">
 
 ## Features
 
@@ -16,7 +16,7 @@ Classic Minesweeper as a tiny desktop app, watched over by a pixel Ferris, the R
 - Best time per level, saved on your computer
 - 8-bit sounds that can be muted
 - Playable with mouse, trackpad or keyboard
-- The Mac app takes up 2 MB, works offline and uses no CPU while it waits for you
+- Downloads of 1 to 2 MB, works offline, uses practically no CPU while it waits for you
 
 ## Install
 

@@ -232,8 +232,9 @@
 
   .board {
     display: grid;
-    grid-template-columns: repeat(var(--columns), 32px);
-    grid-auto-rows: 32px;
+    /* 16 rows of 28px still fit a 1080p laptop at 150% scaling. */
+    grid-template-columns: repeat(var(--columns), 28px);
+    grid-auto-rows: 28px;
     justify-self: center;
   }
 

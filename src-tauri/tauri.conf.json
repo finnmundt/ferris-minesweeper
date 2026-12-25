@@ -13,10 +13,11 @@
     "windows": [
       {
         "title": "Ferris Minesweeper",
-        "width": 312,
-        "height": 472,
+        "width": 276,
+        "height": 436,
         "center": true,
         "maximizable": false,
+        "browserAcceleratorKeys": false,
         "backgroundColor": "#14110f",
         "theme": "Dark",
         "titleBarStyle": "Transparent"
