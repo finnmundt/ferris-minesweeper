@@ -1,0 +1,47 @@
+@font-face {
+  font-family: 'Press Start 2P';
+  src: url('@fontsource/press-start-2p/files/press-start-2p-latin-400-normal.woff2') format('woff2');
+}
+
+:root {
+  --night: #14110f;
+  --floor: #221c19;
+  --tile: #4a403a;
+  --tile-light: #6f6058;
+  --tile-dark: #2f2824;
+  --rust: #f7642a;
+  --text: #f3e9e2;
+  --muted: #a89c94;
+  color-scheme: dark;
+}
+
+body {
+  display: grid;
+  min-height: 100vh;
+  margin: 0;
+  place-items: center;
+  background: var(--night);
+  color: var(--text);
+  cursor: default;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+body,
+button {
+  font: 8px/1 'Press Start 2P', monospace;
+}
+
+button {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: -2px;
+}

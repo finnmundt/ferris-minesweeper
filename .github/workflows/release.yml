@@ -1,0 +1,81 @@
+name: Release
+
+on:
+  release:
+    types: [published]
+  # Dry run: builds the installers and keeps them as workflow artifacts.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            platform: macos-universal
+            targets: aarch64-apple-darwin,x86_64-apple-darwin
+            args: --target universal-apple-darwin
+          - os: windows-latest
+            platform: windows-x64-setup
+          - os: ubuntu-22.04
+            platform: linux-x64
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: write
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.targets }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev libdbus-1-dev
+      - run: npm ci
+      - name: Build installers
+        env:
+          # Ad-hoc signature; without one a downloaded app is reported as damaged on Apple Silicon.
+          APPLE_SIGNING_IDENTITY: "-"
+          ARGS: ${{ matrix.args }}
+        run: npm run tauri build -- $ARGS -- --locked
+      # GitHub turns spaces in asset names into dots, so rename.
+      - name: Collect installers
+        env:
+          PLATFORM: ${{ matrix.platform }}
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' src-tauri/Cargo.toml)
+          mkdir out
+          shopt -s nullglob
+          for f in src-tauri/target/{,universal-apple-darwin/}release/bundle/{dmg,nsis,deb,rpm}/*.{dmg,exe,deb,rpm}; do
+            cp "$f" "out/ferris-minesweeper_${version}_${PLATFORM}.${f##*.}"
+          done
+      - name: Upload to the release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG" out/* --clobber
+      - name: Keep as workflow artifacts
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.platform }}
+          path: out/
+          if-no-files-found: error
+      - name: File sizes
+        run: ls -l out

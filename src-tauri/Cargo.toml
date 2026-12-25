@@ -1,0 +1,29 @@
+[package]
+name = "ferris-minesweeper"
+version = "0.1.0"
+description = "Small desktop Minesweeper with a pixel Ferris"
+authors = ["finnmundt"]
+license = "MIT"
+repository = "https://github.com/finnmundt/ferris-minesweeper"
+edition = "2024"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+fastrand = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# The defaults without dynamic-acl, which the game doesn't use.
+tauri = { version = "2", default-features = false, features = ["wry", "compression", "common-controls-v6", "x11", "dbus"] }
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true
+
+# macOS 27 refuses to load proc macros after `strip` has run over them.
+[profile.release.build-override]
+strip = false
