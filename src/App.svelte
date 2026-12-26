@@ -2,7 +2,7 @@
   import { invoke } from '@tauri-apps/api/core'
   import { LogicalSize } from '@tauri-apps/api/dpi'
   import { getCurrentWindow } from '@tauri-apps/api/window'
-  import { onMount, tick } from 'svelte'
+  import { onMount } from 'svelte'
   import { play } from './sound'
   import { ferris, flag, mine } from './sprites'
 
@@ -33,14 +33,28 @@
   let game = $state.raw<Game>()
   let seconds = $state(0)
   let cursor = $state(0)
-  let pressing = $state(false)
+  let pressed = $state<number>()
   let muted = $state(localStorage.getItem('muted') === 'true')
-  let frame: HTMLElement
   let board = $state<HTMLElement>()
+
+  const STANDARD = 1.75
+  let innerWidth = $state(0)
+  let innerHeight = $state(0)
+  // The scale of a standard window, and the zoom inside one that fills the screen.
+  let windowScale = STANDARD
+  let zoom = $state(1)
+  // The size the game last gave the window, and the level it was for.
+  let own = { width: 0, height: 0, level: '' }
+
+  // The board plus everything around it, unscaled.
+  const width = $derived(game ? game.width * 28 + 24 : 1)
+  const height = $derived(game ? (game.cells.length / game.width) * 28 + 184 : 1)
+  const fit = $derived(Math.min(innerWidth / width, innerHeight / height))
+  const scale = $derived(fit * (fillsScreen() ? zoom : 1))
 
   const status = $derived(game?.status)
   const over = $derived(status === 'won' || status === 'lost')
-  const mood = $derived(status === 'won' || status === 'lost' ? status : pressing ? 'nervous' : 'calm')
+  const mood = $derived(status === 'won' || status === 'lost' ? status : pressed !== undefined ? 'nervous' : 'calm')
   const message = $derived(
     status === 'lost' ? 'OUCH!' : status === 'won' ? (game?.record ? 'NEW RECORD!' : 'YOU WIN!') : '',
   )
@@ -56,17 +70,59 @@
     return () => clearInterval(timer)
   })
 
+  $effect(() => {
+    // Rounding must not bring up scrollbars when the game just fits.
+    document.body.style.overflow = scale > fit ? 'auto' : 'hidden'
+  })
+
   async function start(level: Level) {
-    const resize = level !== game?.level
+    const changed = level !== game?.level
+    // A window resized by hand keeps its scale on the next level.
+    if (changed && game && !hasOwnSize() && !fillsScreen()) windowScale = fit
     game = await invoke<Game>('new_game', { level })
     seconds = 0
-    if (!resize) return
-    const height = game.cells.length / game.width
-    cursor = Math.floor(height / 2) * game.width + Math.floor(game.width / 2)
-    await tick()
+    if (!changed) return
+    const rows = game.cells.length / game.width
+    cursor = Math.floor(rows / 2) * game.width + Math.floor(game.width / 2)
+    if (!fillsScreen()) resizeWindow()
+  }
+
+  function hasOwnSize() {
+    return Math.abs(innerWidth - own.width) <= 1 && Math.abs(innerHeight - own.height) <= 1
+  }
+
+  // Not isMaximized(): macOS leaves gaps around a window dragged to the top edge and then says no.
+  function fillsScreen() {
+    return (
+      own.level !== '' &&
+      !hasOwnSize() &&
+      (innerWidth > screen.availWidth * 0.9 || innerHeight > screen.availHeight * 0.9)
+    )
+  }
+
+  /** Makes the window exactly as large as the game, 40px being room for the title bar. */
+  async function resizeWindow() {
+    const largest = Math.min(screen.availWidth / width, (screen.availHeight - 40) / height)
+    const scale = Math.min(windowScale, largest)
+    own = { width: Math.ceil(width * scale), height: Math.ceil(height * scale), level: game!.level }
     const appWindow = getCurrentWindow()
-    await appWindow.setSize(new LogicalSize(frame.offsetWidth, frame.offsetHeight))
+    await appWindow.setSize(new LogicalSize(own.width, own.height))
     await appWindow.center()
+  }
+
+  // Leaving full screen brings back the old window size, which may belong to another level.
+  $effect(() => {
+    if (hasOwnSize() && own.level !== game?.level) resizeWindow()
+  })
+
+  function onzoom(key: string) {
+    const step = key === '-' ? 1 / 1.1 : 1.1
+    if (fillsScreen()) {
+      zoom = key === '0' ? 1 : Math.min(3, Math.max(0.5, zoom * step))
+    } else {
+      windowScale = key === '0' ? STANDARD : Math.max(0.75, fit * step)
+      resizeWindow()
+    }
   }
 
   async function act(command: 'dig' | 'flag', cell: number) {
@@ -89,7 +145,12 @@
   }
 
   function onkeydown(event: KeyboardEvent) {
-    if (!game || event.metaKey || event.ctrlKey || event.altKey) return
+    if (!game) return
+    if ((event.metaKey || event.ctrlKey) && ['+', '=', '-', '0'].includes(event.key)) {
+      event.preventDefault()
+      onzoom(event.key)
+    }
+    if (event.metaKey || event.ctrlKey || event.altKey) return
     const key = event.key.toLowerCase()
     if (key === 'n' && !event.repeat) start(game.level)
     if (key === 'f' && !event.repeat) act('flag', cursor)
@@ -112,22 +173,31 @@
     return `Row ${Math.floor(index / width) + 1}, column ${(index % width) + 1}: ${name}`
   }
 
+  /** Whether pressing a number would open this cell too, if its flags are right. */
+  function besidePressed(index: number, { cells, width }: Game) {
+    if (pressed === undefined || !(cells[pressed] > '0' && cells[pressed] < '9')) return false
+    const rows = Math.floor(index / width) - Math.floor(pressed / width)
+    return Math.abs(rows) <= 1 && Math.abs((index % width) - (pressed % width)) <= 1
+  }
+
   function counter(value: number) {
     return value < 0 ? '-' + String(-value).padStart(2, '0') : String(value).padStart(3, '0')
   }
 </script>
 
 <svelte:window
+  bind:innerWidth
+  bind:innerHeight
   {onkeydown}
-  onpointerup={() => (pressing = false)}
-  onpointercancel={() => (pressing = false)}
+  onpointerup={() => (pressed = undefined)}
+  onpointercancel={() => (pressed = undefined)}
   oncontextmenu={(event) => {
     event.preventDefault()
-    pressing = false
+    pressed = undefined
   }}
 />
 
-<main bind:this={frame} style:--flag="url({flag})" style:--mine="url({mine})">
+<main style:zoom={scale} style:--flag="url({flag})" style:--mine="url({mine})">
   {#if game}
     <nav aria-label="Level">
       {#each LEVELS as level (level)}
@@ -146,10 +216,11 @@
     <div class={['board', { over }]} bind:this={board} role="group" aria-label="Minefield" style:--columns={game.width}>
       {#each game.cells as cell, index (index)}
         <button
+          class={{ sunk: besidePressed(index, game) }}
           data-cell={cell}
           tabindex={index === cursor ? 0 : -1}
           aria-label={label(cell, index, game.width)}
-          onpointerdown={(event) => (pressing = event.button === 0 && !event.ctrlKey && !over)}
+          onpointerdown={(event) => (pressed = event.button === 0 && !event.ctrlKey && !over ? index : undefined)}
           onclick={(event) => {
             // Ctrl+click is the right click of a Mac.
             if (!event.ctrlKey) act('dig', index)
@@ -171,6 +242,8 @@
   main {
     display: grid;
     gap: 12px;
+    /* Unlike centering, auto margins keep every corner reachable when the game is zoomed past the window. */
+    margin: auto;
     width: max-content;
     padding: 12px;
   }
@@ -232,7 +305,6 @@
 
   .board {
     display: grid;
-    /* 16 rows of 28px still fit a 1080p laptop at 150% scaling. */
     grid-template-columns: repeat(var(--columns), 28px);
     grid-auto-rows: 28px;
     justify-self: center;
@@ -256,7 +328,7 @@
     background-color: #5a4e47;
   }
 
-  .board:not(.over) button[data-cell='#']:active {
+  .board:not(.over) button[data-cell='#']:is(:active, .sunk) {
     background-color: var(--floor);
     box-shadow: inset 0 0 0 1px var(--night);
   }

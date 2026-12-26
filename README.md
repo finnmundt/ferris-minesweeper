@@ -12,6 +12,7 @@ Classic Minesweeper as a tiny desktop app, watched over by a pixel Ferris, the R
 
 - Three levels: Beginner (9×9, 10 mines), Intermediate (16×16, 40) and Expert (30×16, 99)
 - The first tile is never a mine
+- Play in a window that fits the board or fill the whole screen, everything scales along
 - Ferris reacts: nervous while you press a tile, sunglasses when you win, knocked out when you lose
 - Best time per level, saved on your computer
 - 8-bit sounds that can be muted
@@ -37,9 +38,12 @@ Clear every tile that has no mine under it. A number tells you how many of the s
 |---|---|---|
 | Dig | Left click | Space or Enter |
 | Set or remove a flag | Right click, two-finger click or Ctrl+click | F |
-| Dig around a number that has all its flags | Click the number | Space or Enter on the number |
+| Open everything around a number | Click the number | Space or Enter on the number |
 | New game | Click Ferris | N |
 | Move | | Arrow keys |
+| Zoom in, out, back to normal | | Ctrl or Cmd with +, − or 0 |
+
+Opening everything around a number ("chording") is the quick way to play. It works once the number has as many flags around it as it says, and one wrong flag costs you the game. Hold the mouse button on a number to see which tiles it would open.
 
 Best times are kept in `best.json`. Delete the file to reset them.
 
