@@ -67,6 +67,7 @@ npm run tauri dev
 | `npm run tauri dev` | Starts the app and reloads it when the code changes |
 | `npm run tauri build` | Builds the app and installers into `src-tauri/target/release/bundle/` |
 | `npm run check` | Type-checks the UI |
+| `npm test` | Tests the window sizes, zoom and pressed tiles |
 | `npm run build` | Builds the UI, needed once before the Rust commands below |
 | `cargo test` in `src-tauri/` | Tests the rules and the best times |
 | `cargo clippy --all-targets` in `src-tauri/` | Lints the Rust code |

@@ -94,8 +94,8 @@
   // Not isMaximized(): macOS leaves gaps around a window dragged to the top edge and then says no.
   function fillsScreen() {
     return (
-      own.level !== '' &&
       !hasOwnSize() &&
+      own.level !== '' &&
       (innerWidth > screen.availWidth * 0.9 || innerHeight > screen.availHeight * 0.9)
     )
   }
@@ -110,19 +110,24 @@
     await appWindow.center()
   }
 
-  // Leaving full screen brings back the old window size, which may belong to another level.
+  // Leaving full screen brings back an old window size, which may not fit the current level.
+  let filled = false
   $effect(() => {
-    if (hasOwnSize() && own.level !== game?.level) resizeWindow()
+    const fills = fillsScreen()
+    if (filled && !fills && !(hasOwnSize() && own.level === game?.level)) resizeWindow()
+    filled = fills
   })
 
   function onzoom(key: string) {
     const step = key === '-' ? 1 / 1.1 : 1.1
     if (fillsScreen()) {
       zoom = key === '0' ? 1 : Math.min(3, Math.max(0.5, zoom * step))
-    } else {
-      windowScale = key === '0' ? STANDARD : Math.max(0.75, fit * step)
-      resizeWindow()
+      return
     }
+    // A window at the limit of the screen is smaller than its scale, and zooming in must not lower that.
+    const least = key !== '-' && hasOwnSize() ? windowScale : 0.75
+    windowScale = key === '0' ? STANDARD : Math.max(least, fit * step)
+    resizeWindow()
   }
 
   async function act(command: 'dig' | 'flag', cell: number) {
